@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRIPWIRE — Payment Interception & Risk Telemetry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+    <!-- Full-Viewport Interactive Gradient ASCII Horizon Canvas -->
+    <canvas id="bgNetworkCanvas"></canvas>
+
+    <!-- Fixed Floating Top Dock (Live Ticker + Modern Glass Navbar) -->
+    <header class="top-dock">
+        <div class="network-ticker">
+            <div class="ticker-label">
+                <span class="live-dot"></span> LIVE FEED
+            </div>
+            <div class="ticker-track">
+                <div class="ticker-content" id="tickerContent">
+                    <span>TXN-9041 • $64.20 • V14: +0.36 • <b>CLEARED</b></span>
+                    <span>TXN-9042 • $1,420.00 • V14: -1.12 • <b>CLEARED</b></span>
+                    <span class="alert-item">TXN-9043 • $0.00 • CARD-TEST PATTERN • <b>INTERCEPTED</b></span>
+                    <span>TXN-9044 • $19.99 • V17: +0.21 • <b>CLEARED</b></span>
+                    <span class="alert-item">TXN-9045 • $2,890.50 • V14: -4.81 • <b>BLOCKED (99.4%)</b></span>
+                    <span>TXN-9046 • $310.00 • V12: -0.61 • <b>CLEARED</b></span>
+                    <!-- Duplicate for seamless loop -->
+                    <span>TXN-9041 • $64.20 • V14: +0.36 • <b>CLEARED</b></span>
+                    <span>TXN-9042 • $1,420.00 • V14: -1.12 • <b>CLEARED</b></span>
+                    <span class="alert-item">TXN-9043 • $0.00 • CARD-TEST PATTERN • <b>INTERCEPTED</b></span>
+                    <span>TXN-9044 • $19.99 • V17: +0.21 • <b>CLEARED</b></span>
+                    <span class="alert-item">TXN-9045 • $2,890.50 • V14: -4.81 • <b>BLOCKED (99.4%)</b></span>
+                    <span>TXN-9046 • $310.00 • V12: -0.61 • <b>CLEARED</b></span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="navbar">
+            <div class="nav-container">
+                <!-- Left: Custom Tripwire Vector + Brand Name -->
+                <div class="brand">
+                    <div class="vector-mark" aria-hidden="true">
+                        <svg width="32" height="24" viewBox="0 0 36 24" fill="none">
+                            <!-- Left & Right Anchor Posts -->
+                            <line x1="3" y1="5" x2="3" y2="19" stroke="rgba(248, 250, 252, 0.45)" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="33" y1="5" x2="33" y2="19" stroke="rgba(248, 250, 252, 0.45)" stroke-width="1.8" stroke-linecap="round"/>
+                            <!-- Taut Tripwire with Sharp Interception Spike -->
+                            <path class="wire-path" d="M3 12H12.5L15.5 5.5L19.5 18.5L22.5 12H33" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Trigger Node -->
+                            <circle cx="15.5" cy="5.5" r="1.8" fill="#f8fafc"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-name">TRIPWIRE</span>
+                        <span class="brand-divider">/</span>
+                        <span class="brand-tag">PAYMENT INTERCEPTION</span>
+                    </div>
+                </div>
+
+                <!-- Right: Clean Telemetry & Sound Toggle -->
+                <div class="nav-actions">
+                    <div class="telemetry-strip">
+                        <span class="tele-item">XGB-28D</span>
+                        <span class="tele-sep">•</span>
+                        <span class="tele-item live"><span class="pulse-dot"></span> <span id="latencyBadge">0.3ms</span></span>
+                    </div>
+
+                    <button type="button" class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="Toggle Acoustic Feedback">
+                        <svg id="soundIconOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                        <svg id="soundIconOff" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                        <span id="soundLabel">SFX</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main-wrapper">
+        <!-- Header & Mode Switcher -->
+        <header class="page-header">
+            <div>
+                <div class="eyebrow">REAL-TIME CARD AUTHORIZATION SHIELD</div>
+                <h1>Transaction Threat Intelligence</h1>
+                <p>Inspect payment vectors, visualize PCA behavioral signatures, and intercept fraudulent charges before settlement.</p>
+            </div>
+
+            <div class="segmented-control" role="tablist">
+                <div class="segment-indicator" id="segmentIndicator"></div>
+                <button class="segment-btn active" data-tab="single" onclick="switchTab('single', this)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    Card Authorization
+                </button>
+                <button class="segment-btn" data-tab="batch" onclick="switchTab('batch', this)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Batch Ledger Audit
+                </button>
+            </div>
+        </header>
+
+        <!-- TAB 1: SINGLE CARD AUTHORIZATION -->
+        <section id="single-tab" class="tab-panel active">
+            <div class="workspace-grid">
+                <!-- Left Column: Inputs -->
+                <div class="card spotlight-card">
+                    <div class="card-header">
+                        <h2>1. Payment Vector Payload</h2>
+                        <div class="preset-group">
+                            <button type="button" class="chip-btn" onclick="fillPreset('legit')">
+                                <span class="dot green"></span> Normal Purchase
+                            </button>
+                            <button type="button" class="chip-btn" onclick="fillPreset('fraud')">
+                                <span class="dot red"></span> Card-Test Attack
+                            </button>
+                            <button type="button" class="chip-btn accent-chip" onclick="simulateRandomStream()">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Live Swipe
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick CSV Row Paste -->
+                    <div class="paste-box">
+                        <div class="paste-header">
+                            <label for="csvRowInput">Raw 30-Feature Stream (Time, V1–V28, Amount)</label>
+                            <span class="hint">CSV FORMAT</span>
+                        </div>
+                        <div class="paste-row">
+                            <input type="text" id="csvRowInput" class="mono-input" placeholder="406, -2.3122, 1.9519, -1.6098, ..., 0.00">
+                            <button type="button" class="btn-secondary" onclick="parseCsvRow()">Inject</button>
+                        </div>
+                    </div>
+
+                    <form id="predictForm">
+                        <div class="primary-fields">
+                            <div class="field-card">
+                                <label for="Amount">Charge Amount</label>
+                                <div class="input-with-prefix">
+                                    <span class="prefix">$</span>
+                                    <input type="number" step="any" id="Amount" class="mono-input big-num" value="149.62" required>
+                                </div>
+                            </div>
+
+                            <div class="field-card">
+                                <label for="Time">Time Offset</label>
+                                <div class="input-with-suffix">
+                                    <input type="number" step="any" id="Time" class="mono-input big-num" value="0" required>
+                                    <span class="suffix">sec</span>
+                                </div>
+                            </div>
+
+                            <div class="field-card threshold-card">
+                                <div class="threshold-top">
+                                    <label for="thresholdSlider">Risk Sensitivity</label>
+                                    <span class="mono-val" id="thresholdValue">0.50</span>
+                                </div>
+                                <input type="range" id="thresholdSlider" min="0.05" max="0.95" step="0.01" value="0.50">
+                                <div class="threshold-labels">
+                                    <span>Strict</span>
+                                    <span id="policyMode">Balanced</span>
+                                    <span>Lenient</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive PCA Waveform Visualizer -->
+                        <div class="waveform-box">
+                            <div class="waveform-header">
+                                <span>PCA Behavioral Signature (V1 – V28)</span>
+                                <span class="mono-tag" id="waveStatus">BASELINE</span>
+                            </div>
+                            <canvas id="pcaCanvas" width="600" height="68"></canvas>
+                        </div>
+
+                        <!-- Collapsible PCA Features -->
+                        <div class="accordion">
+                            <button type="button" class="accordion-trigger" id="pcaToggle" onclick="toggleAccordion()">
+                                <div class="trigger-left">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                    <span>Inspect / Override PCA Features (V1 – V28)</span>
+                                </div>
+                                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <div class="accordion-body" id="pcaBody">
+                                <div class="v-grid" id="vInputsContainer"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-footer">
+                            <span class="footer-note">RobustScaler Active • Zero-Retention</span>
+                            <button type="submit" class="btn-primary" id="analyzeBtn">
+                                <span class="btn-text">Authorize & Screen Card</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Column: 3D Virtual Card + Live Verdict -->
+                <div class="right-column">
+                    <div class="card-scene">
+                        <div class="virtual-card" id="virtualCard">
+                            <div class="card-sheen"></div>
+                            <div class="card-laser" id="cardLaser"></div>
+
+                            <div class="vcard-top">
+                                <div class="emv-chip">
+                                    <div class="chip-line"></div>
+                                    <div class="chip-line"></div>
+                                </div>
+                                <span class="vcard-status" id="vcardStatus">STANDBY</span>
+                            </div>
+
+                            <div class="vcard-middle">
+                                <div class="vcard-amount-label">AUTHORIZATION REQUEST</div>
+                                <div class="vcard-amount" id="vcardAmount">$149.62</div>
+                            </div>
+
+                            <div class="vcard-bottom">
+                                <div class="vcard-number">4532 •••• •••• 8841</div>
+                                <div class="vcard-meta">
+                                    <span id="vcardTime">T+0s</span>
+                                    <span class="card-tier">TITANIUM</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnostic Output Card -->
+                    <div class="card spotlight-card result-panel">
+                        <div class="card-header">
+                            <h2>2. Threat Verdict</h2>
+                            <span class="mono-tag" id="execTimeTag">IDLE</span>
+                        </div>
+
+                        <div class="scanner-overlay" id="scannerOverlay"></div>
+
+                        <div id="resultPlaceholder" class="empty-state">
+                            <div class="radar-ring">
+                                <div class="radar-core"></div>
+                            </div>
+                            <h3>Ready to Screen</h3>
+                            <p>Run authorization or click <b>Live Swipe</b> to test real-time fraud interception.</p>
+                        </div>
+
+                        <div id="resultBox" class="verdict-content hidden">
+                            <div class="gauge-wrapper">
+                                <svg class="risk-gauge" viewBox="0 0 200 115">
+                                    <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+                                    <path class="gauge-fill" id="gaugeFill" d="M 20 100 A 80 80 0 0 1 180 100" />
+                                </svg>
+                                <div class="gauge-center">
+                                    <span class="gauge-percent" id="probValue">0.00%</span>
+                                    <span class="gauge-label">THREAT SCORE</span>
+                                </div>
+                            </div>
+
+                            <div class="verdict-banner" id="verdictBanner">
+                                <div class="verdict-icon" id="verdictIcon"></div>
+                                <div>
+                                    <div class="verdict-title" id="statusBadge">APPROVED</div>
+                                    <div class="verdict-sub" id="verdictSub">Below risk threshold</div>
+                                </div>
+                            </div>
+
+                            <div class="signals-box">
+                                <div class="signals-title">PCA DEVIATION & RISK SIGNALS</div>
+                                <div class="deviation-bars" id="deviationBars"></div>
+                                <div class="signals-list" id="signalsList"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: BATCH LEDGER AUDIT -->
+        <!-- TAB 2: BATCH LEDGER AUDIT -->
+        <section id="batch-tab" class="tab-panel">
+            <div class="card spotlight-card batch-studio">
+                <div class="card-header batch-header">
+                    <div>
+                        <h2>Batch Ledger Screening</h2>
+                        <p class="sub-text">Local browser-side forensic audit across card transaction ledgers with zero data egress.</p>
+                    </div>
+                    <div class="batch-toolbar-actions">
+                        <button type="button" class="chip-btn accent-chip" onclick="loadSampleBatchLedger()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            Load Sample Ledger
+                        </button>
+                        <button type="button" class="btn-primary batch-run-btn" onclick="uploadBatch()">
+                            Execute Ledger Audit
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dropzone" id="dropzone" onclick="document.getElementById('csvFile').click()">
+                    <input type="file" id="csvFile" accept=".csv" hidden onchange="handleFileSelect(this)">
+                    <div class="drop-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <h3 id="fileNameDisplay">Drop transaction CSV ledger here, or click to browse</h3>
+                    <p>Required schema: <code>Time, V1..V28, Amount</code> • Local XGBoost-28D Evaluation</p>
+                </div>
+
+                <div id="batchResults" class="batch-output hidden">
+                    <div class="tw-summary">
+                        <h3 class="tw-headline">
+                            <b id="fraudCount">0</b> of <span id="totalCount">0</span> transactions tripped the wire
+                        </h3>
+                        <p class="tw-detail">
+                            <strong id="exposureVolume">$0.00</strong> intercepted (<span id="fraudRate">0%</span> of transactions).
+                            <span id="legitCount">0</span> cleared, <span id="watchCount">0</span> of them on watch.
+                            Scanned in <span id="batchScanMeta">0.0ms</span>.
+                        </p>
+                    </div>
+
+                    <figure class="tw-field">
+                        <div class="tw-plot" id="twPlot">
+                            <div class="tw-wire" id="twWire"><span id="twWireLabel"></span></div>
+                            <div id="twDots"></div>
+                        </div>
+                        <figcaption id="twCaption">Each dot is a transaction, left to right in file order. Higher means riskier.</figcaption>
+                    </figure>
+
+                    <div class="table-container">
+                        <div class="table-header batch-table-header">
+                            <div class="table-title-group">
+                                <h3>Caught on the wire</h3>
+                                <span class="tw-count" id="flaggedCountTag">0 alerts</span>
+                            </div>
+                            <div class="table-controls">
+                                <input type="text" id="batchSearchInput" class="mono-input batch-search" placeholder="Filter time or amount..." oninput="renderFilteredBatchTable()">
+                                <select id="batchSortSelect" class="mono-input batch-sort" onchange="renderFilteredBatchTable()">
+                                    <option value="prob_desc">Sort: Highest Threat</option>
+                                    <option value="amt_desc">Sort: Highest Amount</option>
+                                    <option value="time_asc">Sort: Chronological</option>
+                                </select>
+                                <button type="button" class="btn-secondary export-btn" onclick="exportBlockedCsv()">Export CSV</button>
+                            </div>
+                        </div>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Time (s)</th>
+                                        <th>Amount</th>
+                                        <th>V14</th>
+                                        <th>V17</th>
+                                        <th>Threat Score</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="flaggedTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="static/xgb_model.js"></script>
+    <script src="static/app.js"></script>
+</body>
+</html>
